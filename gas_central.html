@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Gás das empilhadeiras · Painel central</title><link rel="icon" href="marca.png">
+<style>
+:root{--ink:#1C1E1A;--lime:#CDFF00;--limeL:#F3FFC7;--olive:#5F7A00;--bg:#F5F6F2;--bd:#D9DCD2;--tx2:#5C6157;--err:#C62828;--errL:#FDECEA;--warn:#B25E00;--warnL:#FFF4E0;--blue:#2A78D6}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px}
+button,input,select,textarea{font:inherit;color:inherit}
+.hd{background:var(--ink);color:var(--lime);display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:5px solid var(--lime);position:sticky;top:0;z-index:5}
+.hd img{height:24px}.hd b{font-size:19px}.hd .sp{flex:1}.hd .at{color:#C9CEC2;font-size:13px}.hd button{background:none;border:1px solid #555;color:#E8EBE3;border-radius:8px;padding:6px 12px;cursor:pointer}
+main{max-width:1320px;margin:0 auto;padding:16px 22px 40px}
+.tabs{display:flex;gap:4px;margin-bottom:-1px;flex-wrap:wrap}.tab{border:1px solid var(--bd);border-bottom:0;background:#fff;padding:10px 18px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600}.tab.on{background:var(--ink);color:var(--lime);border-color:var(--ink)}
+.tab .b{background:var(--err);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:6px}
+.box{background:#fff;border:1px solid var(--bd);border-radius:0 12px 12px 12px;padding:16px;margin-bottom:14px}.box+.box{border-radius:12px}
+h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}h2 .sp{flex:1}h2 .sel,h2 .btn{font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--bd);border-left:5px solid var(--ink);border-radius:10px;padding:10px 14px;background:#fff}.kpi .v{font-size:26px;font-weight:800;line-height:1.15}.kpi .l{font-size:12.5px;color:var(--tx2)}
+.kpi.g{border-left-color:var(--olive)}.kpi.r{border-left-color:var(--err)}.kpi.r .v{color:var(--err)}.kpi.a{border-left-color:#E0A100}.kpi.d{background:var(--ink);color:#fff;border-color:var(--ink)}.kpi.d .l{color:#CFD3C6}.kpi.d .v{color:var(--lime)}
+.tw{overflow:auto;border:1px solid var(--bd);border-radius:10px}table{width:100%;border-collapse:collapse}th{background:#EEF0E8;text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:8px;color:#444;position:sticky;top:0}
+td{padding:7px 8px;border-top:1px solid #ECEEE7;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.al td{background:var(--warnL)}tr.er td{background:var(--errL)}
+.muted{color:var(--tx2);font-size:13px}.bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.bar label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--tx2)}
+.in,.sel{border:1.5px solid var(--bd);border-radius:8px;padding:8px 10px;background:#fff;min-height:38px}
+.btn{background:var(--lime);border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}.btn.sec{background:#fff;border:1.5px solid var(--ink)}.btn.dg{background:#fff;border:1.5px solid var(--err);color:var(--err)}.btn:disabled{opacity:.45;cursor:default}.btn.sm{padding:4px 10px;font-size:13px}
+.pill{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}.p-CHEIA{background:#E7F6D5;color:#3D5A00}.p-EMUSO{background:#DCEBFF;color:#174F9C}.p-VAZIA{background:#FFF1CC;color:#7A5200}.p-DEVOLVIDA{background:#ECECEC;color:#555}
+.msg{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600}.msg.ok{background:#E7F6D5;border:1px solid #9CCB5A}.msg.er{background:var(--errL);border:1px solid #F0A8A2;color:var(--err)}
+.alert{border-left:4px solid #E0A100;background:var(--warnL);padding:8px 12px;border-radius:6px;margin:6px 0;font-size:13.5px}.alert.r{border-color:var(--err);background:var(--errL)}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.login{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:22px}.login .in{width:100%;margin-bottom:10px}
+code{background:#F0F1EC;padding:3px 6px;border-radius:5px;word-break:break-all}
+</style></head><body>
+<div class="hd"><img src="logo.png" alt="ambipar"><b>Gás das empilhadeiras · Painel central</b><span class="sp"></span><span class="at" id="at"></span><button onclick="carregar()">Atualizar</button><button onclick="sair()">Sair</button></div>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+const API=window.ERP_API||"";const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}};
+const br=d=>d?String(d).slice(0,10).split("-").reverse().join("/"):"";const nf=(v,c=1)=>v==null||v===""||isNaN(v)?"—":Number(v).toLocaleString("pt-BR",{maximumFractionDigits:c});
+const rs=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const P={senha:ss("gas_pcp")||"",quem:ss("gas_quem")||"",d:null,tab:ss("gas_tab")||"painel",dias:90,msg:null,fSit:"",fEmp:"",sel:{},ent:{qtd:"",lista:"",nf:"",forn:"",cheio:"",tara:"",preco:"",dev:true,data:""},tm:{emp:"",op:"",bot:"",hor:"",data:"",cond:"OK",obs:""}};
+async function api(b){const r=await fetch(API,{method:"POST",body:JSON.stringify(Object.assign({k:P.senha,quem:P.quem},b)),redirect:"follow"});const j=await r.json();if(!j.ok)throw new Error(j.erro||"Erro");return j}
+const T=r=>({id:r[0],data:r[1],emp:r[2],empN:r[3],op:r[4],bot:r[5],hi:r[6],hf:r[7],df:r[8],kg:r[9],h:r[10],kgh:r[11],dias:r[12],preco:r[13],aberta:!!r[14],cond:r[15],obs:r[16],org:r[17]});
+const B=r=>({n:r[0],data:r[1],cheio:r[2],tara:r[3],nf:r[4],preco:r[5],forn:r[6],sit:r[7],emp:r[8],desde:r[9],dev:r[10],obs:r[11]});
+async function entrar(){P.senha=document.getElementById("ls").value.trim();P.quem=document.getElementById("lq").value.trim();if(!P.quem){alert("Informe seu nome");return}
+  try{await carregar(true);ss("gas_pcp",P.senha);ss("gas_quem",P.quem)}catch(e){P.d=null;P.msg={t:"er",x:e.message};render()}}
+function sair(){ss("gas_pcp",null);P.senha="";P.d=null;render()}
+async function carregar(lanca){if(!P.senha)return render();try{P.d=await api({a:"gasPainel"});document.getElementById("at").textContent="atualizado "+new Date().toLocaleTimeString("pt-BR").slice(0,5)}catch(e){if(lanca)throw e;P.msg={t:"er",x:e.message}}render()}
+const hoje=()=>P.d?P.d.hoje:new Date().toISOString().slice(0,10);const menos=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};
+/* ====== cálculo do painel ====== */
+function calc(){const d=P.d;const TR=d.trocas.map(T),BT=d.bots.map(B);const de=menos(hoje(),P.dias-1);
+  const fech=TR.filter(t=>!t.aberta);const per=TR.filter(t=>t.data>=de);const perF=per.filter(t=>!t.aberta);
+  const kg=per.reduce((s,t)=>s+(t.kg||0),0),custo=per.reduce((s,t)=>s+(t.preco||0),0);const hs=perF.filter(t=>t.h).reduce((s,t)=>s+t.h,0),kgH=perF.filter(t=>t.h).reduce((s,t)=>s+t.kg,0);
+  const cnt=s=>BT.filter(b=>b.sit===s).length;const cheias=cnt("CHEIA");
+  /* consumo da frota por dia: botijões nos últimos 30 dias */
+  const t30=TR.filter(t=>t.data>=menos(hoje(),29));const kgDia=t30.reduce((s,t)=>s+(t.kg||0),0)/30;const botDia=t30.length/30;
+  const kgBot=BT.length?(BT.reduce((s,b)=>s+(b.cheio-b.tara),0)/BT.length):20;
+  const aut=botDia>0?Math.floor(cheias/botDia):null;const prox=aut!=null?menos(hoje(),-aut):null;
+  const emps=d.emps.map(e=>{const te=fech.filter(t=>t.emp===e.id);const tp=per.filter(t=>t.emp===e.id);const comH=te.filter(t=>t.h&&t.kgh);const ms=comH.length?comH.reduce((s,t)=>s+t.kgh,0)/comH.length:null;
+    const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null};const mkgh=med(comH.map(t=>t.kgh));
+    const tp30=TR.filter(t=>t.emp===e.id&&t.data>=menos(hoje(),29));
+    return Object.assign({},e,{ciclos:tp.length,kg:tp.reduce((s,t)=>s+(t.kg||0),0),horas:tp.filter(t=>t.h).reduce((s,t)=>s+t.h,0),kgh:mkgh,hBot:med(comH.map(t=>t.h)),
+      dBot:med(te.filter(t=>t.dias).map(t=>t.dias)),mes:tp30.reduce((s,t)=>s+(t.preco||0),0),bot30:tp30.length})});
+  /* alertas */
+  const al=[];const mEmp={};emps.forEach(e=>mEmp[e.id]=e.kgh);
+  TR.filter(t=>t.data>=de&&t.kgh&&mEmp[t.emp]).forEach(t=>{const r=t.kgh/mEmp[t.emp];if(r>1.8)al.push({r:1,t:`${t.bot} na ${t.empN}: ${nf(t.kgh,3)} kg/h (normal ${nf(mEmp[t.emp],3)}): durou só ${nf(t.h)} h. Vazamento, leitura errada ou botijão não cheio?`});else if(r<0.5)al.push({r:0,t:`${t.bot} na ${t.empN}: ${nf(t.h)} h com um botijão (normal ${nf(20/mEmp[t.emp],0)} h). Confira a leitura do horímetro.`})});
+  if(cheias<=d.cfg.minCheias)al.unshift({r:1,t:`Só ${cheias} botijão(ões) cheio(s) em estoque. ${aut!=null?"Dá para uns "+aut+" dia(s).":""} Peça reposição.`});
+  BT.filter(b=>/celular/i.test(b.obs)&&b.sit!=="DEVOLVIDA").forEach(b=>al.push({r:0,t:`${b.n} foi cadastrado pelo celular na troca (não estava na entrada). Confira NF e peso na aba Botijões.`}));
+  TR.filter(t=>t.data>=menos(hoje(),14)&&(t.cond&&t.cond!=="OK"||/falha/i.test(t.obs))).forEach(t=>al.push({r:1,t:`${t.empN} (${br(t.data)}, ${t.op}): ${t.cond}${t.obs?" · "+t.obs:""}`}));
+  d.emps.filter(e=>/ativa/i.test(e.status)&&!/emprest/i.test(e.status)).forEach(e=>{const u=TR.filter(t=>t.emp===e.id).pop();if(u&&u.data<menos(hoje(),10))al.push({r:0,t:`${e.nome}: nenhuma troca há ${Math.round((new Date(hoje())-new Date(u.data))/864e5)} dias (última ${br(u.data)}).`})});
+  /* semanas */
+  const sem={};per.forEach(t=>{const x=new Date(t.data+"T12:00");x.setDate(x.getDate()-((x.getDay()+6)%7));const k=x.toISOString().slice(0,10);const o=sem[k]||(sem[k]={kg:0,h:0,n:0,custo:0});o.kg+=t.kg||0;o.h+=t.h||0;o.n++;o.custo+=t.preco||0});
+  return {TR,BT,per,kg,custo,hs,kgh:hs?kgH/hs:null,cnt,cheias,kgDia,botDia,aut,prox,emps,al,sem,de,kgBot}}
+/* ====== telas ====== */
+function render(){const A=document.getElementById("app");
+  if(!P.d){A.innerHTML=`<div class="login"><h2>Painel central do gás</h2>${P.msg?`<div class="msg er">${esc(P.msg.x)}</div>`:""}<input class="in" id="lq" placeholder="Seu nome" value="${esc(P.quem)}"><input class="in" id="ls" type="password" placeholder="Senha da Central PCP" onkeydown="if(event.key==='Enter')entrar()"><button class="btn" style="width:100%" onclick="entrar()">Entrar</button></div>`;return}
+  const C=calc();const nAl=C.al.length;
+  const tabs=[["painel","Painel",nAl],["trocas","Trocas"],["botijoes","Botijões"],["cadastro","Cadastro"]];
+  A.innerHTML=`${P.msg?`<div class="msg ${P.msg.t}">${esc(P.msg.x)}</div>`:""}<div class="tabs">${tabs.map(t=>`<div class="tab ${P.tab===t[0]?"on":""}" onclick="aba('${t[0]}')">${t[1]}${t[2]?`<span class="b">${t[2]}</span>`:""}</div>`).join("")}</div>
+  ${({painel:vPainel,trocas:vTrocas,botijoes:vBot,cadastro:vCad})[P.tab](C)}`}
+function aba(t){P.tab=t;ss("gas_tab",t);P.msg=null;render()}
+function vPainel(C){const s=Object.keys(C.sem).sort();const mx=Math.max(1,...s.map(k=>C.sem[k].kg));
+  const chart=s.length?`<svg viewBox="0 0 ${Math.max(360,s.length*46)} 190" style="width:100%;height:200px">${s.map((k,i)=>{const v=C.sem[k].kg,h=Math.round(v/mx*140);return `<g><rect x="${i*46+8}" y="${160-h}" width="30" height="${h}" rx="4" fill="#CDFF00" stroke="#9CC800"/><text x="${i*46+23}" y="${154-h}" font-size="11" text-anchor="middle" font-weight="700">${nf(v,0)}</text><text x="${i*46+23}" y="176" font-size="10" text-anchor="middle" fill="#5C6157">${br(k).slice(0,5)}</text></g>`}).join("")}</svg>`:`<div class="muted">Sem trocas no período.</div>`;
+  return `<div class="box"><h2>Resumo<span class="sp"></span><label class="muted">Período <select class="sel" onchange="P.dias=Number(this.value);render()">${[30,60,90,180,365].map(d=>`<option value="${d}" ${P.dias===d?"selected":""}>últimos ${d} dias</option>`).join("")}</select></label></h2>
+   <div class="kpis"><div class="kpi d"><div class="v">${nf(C.kg,0)} kg</div><div class="l">gás consumido · ${C.per.length} botijão(ões)</div></div><div class="kpi"><div class="v">${rs(C.custo)}</div><div class="l">custo no período</div></div>
+    <div class="kpi"><div class="v">${nf(C.kgh,3)}</div><div class="l">kg por hora (média da frota)</div></div><div class="kpi ${C.cheias<=P.d.cfg.minCheias?"r":"g"}"><div class="v">${C.cheias}</div><div class="l">botijões cheios em estoque</div></div>
+    <div class="kpi a"><div class="v">${C.aut==null?"—":C.aut+" dias"}</div><div class="l">dura o estoque (${nf(C.botDia,2)} botijão/dia)${C.prox?" · comprar até "+br(C.prox):""}</div></div></div>
+   <div class="grid2"><div><h2 style="font-size:15px">Consumo por semana (kg)</h2>${chart}</div><div><h2 style="font-size:15px">Alertas</h2>${C.al.length?C.al.slice(0,10).map(a=>`<div class="alert ${a.r?"r":""}">${esc(a.t)}</div>`).join("")+(C.al.length>10?`<div class="muted">+${C.al.length-10} alerta(s)</div>`:""):`<div class="muted">Nenhum alerta. 👍</div>`}</div></div></div>
+   <div class="box"><h2>Por empilhadeira</h2><div class="tw"><table><tr><th>Empilhadeira</th><th>Status</th><th>Botijão atual</th><th class="n">Horímetro</th><th class="n">Botijões no período</th><th class="n">Kg</th><th class="n">Horas</th><th class="n">Kg/h</th><th class="n">Horas por botijão</th><th class="n">Dias por botijão</th><th class="n">Custo 30 dias</th></tr>
+   ${C.emps.map(e=>`<tr><td><b>${esc(e.nome)}</b><div class="muted">${esc(e.id)}${e.modelo?" · "+esc(e.modelo):""}</div></td><td>${esc(e.status)}</td><td>${e.bot?`<span class="pill p-EMUSO">${esc(e.bot)}</span><div class="muted">desde ${br(e.desde)}</div>`:"—"}</td><td class="n">${nf(e.horUlt)}</td>
+    <td class="n">${e.ciclos}</td><td class="n"><b>${nf(e.kg,0)}</b></td><td class="n">${nf(e.horas,0)}</td><td class="n">${nf(e.kgh,3)}</td><td class="n">${nf(e.hBot,0)}</td><td class="n">${nf(e.dBot,1)}</td><td class="n">${rs(e.mes)}</td></tr>`).join("")}</table></div>
+   <div class="muted" style="margin-top:8px">Kg/h, horas e dias por botijão = valor típico (mediana) dos botijões já trocados, para uma leitura errada de horímetro não distorcer a média. Custo 30 dias = botijões instalados nos últimos 30 dias × preço.</div></div>`}
+function vTrocas(C){const L=C.TR.filter(t=>t.data>=C.de&&(!P.fEmp||t.emp===P.fEmp)).slice().reverse();const ultimaDe={};C.TR.forEach(t=>ultimaDe[t.emp]=t.id);const tm=P.tm;
+  return `<div class="box"><h2>Lançar troca pelo painel <span class="muted" style="font-weight:400">(quando o operador não conseguiu pelo celular)</span></h2><div class="bar">
+   <label>Empilhadeira<select class="sel" id="tm_emp"><option value="">—</option>${P.d.emps.map(e=>`<option value="${esc(e.id)}" ${tm.emp===e.id?"selected":""}>${esc(e.nome)}</option>`).join("")}</select></label>
+   <label>Operador<input class="in" id="tm_op" list="opsL" value="${esc(tm.op)}"><datalist id="opsL">${P.d.ops.map(o=>`<option value="${esc(o)}">`).join("")}</datalist></label>
+   <label>Botijão novo<input class="in" id="tm_bot" value="${esc(tm.bot)}" style="width:110px" placeholder="G0__"></label><label>Horímetro<input class="in" id="tm_hor" type="number" step="0.1" value="${esc(tm.hor)}" style="width:120px"></label>
+   <label>Data<input class="in" type="date" id="tm_data" max="${hoje()}" value="${esc(tm.data||hoje())}"></label><label>Condição<select class="sel" id="tm_cond"><option ${tm.cond==="OK"?"selected":""}>OK</option><option ${tm.cond!=="OK"?"selected":""}>Necessita manutenção</option></select></label>
+   <label style="flex:1">Observação<input class="in" id="tm_obs" value="${esc(tm.obs)}"></label><button class="btn" onclick="trocaPainel()">Lançar troca</button></div></div>
+  <div class="box"><h2>Trocas (${L.length})<span class="sp"></span><select class="sel" onchange="P.fEmp=this.value;render()"><option value="">Todas as empilhadeiras</option>${P.d.emps.map(e=>`<option value="${esc(e.id)}" ${P.fEmp===e.id?"selected":""}>${esc(e.nome)}</option>`).join("")}</select>
+   <select class="sel" onchange="P.dias=Number(this.value);render()">${[30,60,90,180,365,3650].map(d=>`<option value="${d}" ${P.dias===d?"selected":""}>${d>=3650?"tudo":"últimos "+d+" dias"}</option>`).join("")}</select><button class="btn sec" onclick="csvTrocas()">Baixar (Excel)</button></h2>
+   <div class="tw" style="max-height:640px"><table><tr><th>Data</th><th>Empilhadeira</th><th>Operador</th><th>Botijão</th><th class="n">Hor. inicial</th><th class="n">Hor. final</th><th class="n">Horas</th><th class="n">Kg</th><th class="n">Kg/h</th><th class="n">Dias</th><th>Condição</th><th>Origem</th><th></th></tr>
+   ${L.map(t=>{const m=C.emps.find(e=>e.id===t.emp);const r=t.kgh&&m&&m.kgh?t.kgh/m.kgh:1;return `<tr class="${r>1.8||(t.cond&&t.cond!=="OK")?"er":r<0.5?"al":""}"><td>${br(t.data)}</td><td>${esc(t.empN)}</td><td>${esc(t.op)}</td><td><b>${esc(t.bot)}</b>${t.aberta?` <span class="pill p-EMUSO">em uso</span>`:""}</td><td class="n">${nf(t.hi)}</td><td class="n">${nf(t.hf)}</td><td class="n">${nf(t.h)}</td><td class="n">${nf(t.kg)}</td><td class="n">${nf(t.kgh,3)}</td><td class="n">${nf(t.dias,0)}</td>
+     <td>${esc(t.cond||"")}${t.obs?`<div class="muted">${esc(t.obs)}</div>`:""}</td><td class="muted">${esc(String(t.org).split(" · ")[0])}</td><td>${ultimaDe[t.emp]===t.id?`<button class="btn dg sm" onclick="cancelarTroca('${esc(t.id)}')">Cancelar</button>`:""}</td></tr>`}).join("")}</table></div>
+   <div class="muted" style="margin-top:6px">Vermelho: consumo muito acima do normal ou equipamento com problema · amarelo: horas demais para um botijão (confira o horímetro). Só a última troca de cada empilhadeira pode ser cancelada.</div></div>`}
+function vBot(C){const f=P.fSit;const L=C.BT.filter(b=>!f||b.sit===f);const vaz=C.BT.filter(b=>b.sit==="VAZIA");const e=P.ent;const nSel=Object.keys(P.sel).filter(k=>P.sel[k]).length;
+  return `<div class="kpis">${[["CHEIA","cheios (estoque)","g"],["EM USO","em uso nas empilhadeiras",""],["VAZIA","vazios esperando devolução","a"],["DEVOLVIDA","devolvidos ao fornecedor",""]].map(x=>`<div class="kpi ${x[2]}" style="cursor:pointer" onclick="P.fSit=P.fSit==='${x[0]}'?'':'${x[0]}';render()"><div class="v">${C.cnt(x[0])}</div><div class="l">${x[1]}${P.fSit===x[0]?" · filtrando":""}</div></div>`).join("")}</div>
+  <div class="box"><h2>Chegada de botijões cheios</h2><div class="bar">
+   <label>Quantidade<input class="in" id="en_qtd" type="number" min="1" value="${esc(e.qtd)}" style="width:100px" placeholder="ex.: 10"></label><label style="min-width:240px">ou números (separados por vírgula)<input class="in" id="en_lista" value="${esc(e.lista)}" placeholder="G086, G087…"></label>
+   <label>Data<input class="in" type="date" id="en_data" max="${hoje()}" value="${esc(e.data||hoje())}"></label><label>NF<input class="in" id="en_nf" value="${esc(e.nf)}" style="width:140px"></label><label>Fornecedor<input class="in" id="en_forn" value="${esc(e.forn)}" style="width:160px"></label>
+   <label>Peso cheio (kg)<input class="in" id="en_cheio" type="number" step="0.1" value="${esc(e.cheio)}" placeholder="${nf(P.d.cfg.pc)}" style="width:100px"></label><label>Tara (kg)<input class="in" id="en_tara" type="number" step="0.1" value="${esc(e.tara)}" placeholder="${nf(P.d.cfg.tr)}" style="width:90px"></label>
+   <label>Preço (R$)<input class="in" id="en_preco" type="number" step="0.01" value="${esc(e.preco)}" placeholder="${nf(P.d.cfg.preco,2)}" style="width:100px"></label>
+   <label style="flex-direction:row;align-items:center;gap:6px;height:38px"><input type="checkbox" id="en_dev" ${e.dev?"checked":""}> devolver as ${vaz.length} vazias nesta entrega</label><button class="btn" onclick="entrada()">Registrar chegada</button></div>
+   <div class="muted" style="margin-top:6px">Com "quantidade", os números saem em sequência a partir do último (ex.: G086, G087…). Use "números" se o botijão já vem numerado.</div></div>
+  <div class="box"><h2>Botijões (${L.length})<span class="sp"></span>${nSel?`<button class="btn" onclick="devolverSel()">Devolver ${nSel} selecionado(s)</button>`:""}${f?`<button class="btn sec" onclick="P.fSit='';render()">Mostrar todos</button>`:""}</h2>
+   <div class="tw" style="max-height:600px"><table><tr><th></th><th>Botijão</th><th>Situação</th><th>Onde / desde</th><th>Entrada</th><th>NF</th><th class="n">Cheio</th><th class="n">Tara</th><th class="n">Preço</th><th>Obs</th><th></th></tr>
+   ${L.slice().reverse().map(b=>`<tr><td>${b.sit==="VAZIA"||b.sit==="CHEIA"?`<input type="checkbox" ${P.sel[b.n]?"checked":""} onchange="P.sel['${b.n}']=this.checked;render()">`:""}</td><td><b>${esc(b.n)}</b></td><td><span class="pill p-${b.sit.replace(" ","")}">${esc(b.sit)}</span></td>
+    <td>${b.sit==="EM USO"||b.sit==="VAZIA"?esc((P.d.emps.find(e=>e.id===b.emp)||{}).nome||b.emp)+" · "+br(b.desde):b.sit==="DEVOLVIDA"?"devolvido "+br(b.dev):"estoque"}</td><td>${br(b.data)}</td><td>${esc(b.nf)}</td><td class="n">${nf(b.cheio)}</td><td class="n">${nf(b.tara)}</td><td class="n">${rs(b.preco)}</td><td class="muted">${esc(b.obs)}</td>
+    <td>${b.sit==="DEVOLVIDA"?`<button class="btn sec sm" onclick="desfazerDev('${b.n}')">Desfazer devolução</button>`:`<button class="btn sec sm" onclick="editarBot('${b.n}')">Editar</button>`}</td></tr>`).join("")}</table></div>
+   <div class="muted" style="margin-top:6px">A situação é calculada pelo histórico: CHEIA = chegou e não foi usado · EM USO = na empilhadeira · VAZIA = já trocado · DEVOLVIDA = voltou ao fornecedor. Marque vazios para devolver.</div></div>`}
+function vCad(){const d=P.d;return `<div class="box"><h2>Link do celular dos operadores</h2><p>Mande este link só para quem troca o gás. Ele abre direto a tela de troca (não precisa de senha):</p><p><code>${esc(d.link)}</code> <button class="btn sec sm" onclick="navigator.clipboard.writeText('${esc(d.link)}');P.msg={t:'ok',x:'Link copiado.'};render()">Copiar</button></p>
+   <div class="muted">Para cortar o acesso de todos os celulares, troque a GAS_CHAVE na aba CONFIG e mande o link novo.</div></div>
+  <div class="box"><h2>Empilhadeiras</h2><div class="tw"><table><tr><th>ID ativo</th><th>Nome</th><th>Modelo</th><th>Setor</th><th>Responsável</th><th>Status</th><th></th></tr>
+   ${d.emps.concat([{id:"",nome:"",modelo:"",setor:"",resp:"",status:"Ativa",novo:1}]).map((e,i)=>`<tr><td><input class="in" id="e${i}_id" value="${esc(e.id)}" ${e.novo?"":"readonly"} style="width:90px" placeholder="${e.novo?"novo ID":""}"></td><td><input class="in" id="e${i}_nome" value="${esc(e.nome)}"></td><td><input class="in" id="e${i}_modelo" value="${esc(e.modelo)}" style="width:110px"></td><td><input class="in" id="e${i}_setor" value="${esc(e.setor)}" style="width:110px"></td><td><input class="in" id="e${i}_resp" value="${esc(e.resp)}"></td>
+    <td><select class="sel" id="e${i}_status">${["Ativa","Manutenção","Emprestada (BK)","Inativa"].concat(["Ativa","Manutenção","Emprestada (BK)","Inativa"].includes(e.status)?[]:[e.status]).map(s=>`<option ${e.status===s?"selected":""}>${esc(s)}</option>`).join("")}</select></td><td><button class="btn ${e.novo?"":"sec"} sm" onclick="salvarEmp(${i})">${e.novo?"Adicionar":"Salvar"}</button></td></tr>`).join("")}</table></div></div>
+  <div class="box"><h2>Operadores</h2><div class="bar" style="margin-bottom:10px"><label>Novo operador<input class="in" id="op_novo" placeholder="nome completo"></label><button class="btn" onclick="salvarOp(document.getElementById('op_novo').value,true)">Adicionar</button></div>
+   ${d.ops.map(o=>`<span class="pill" style="background:#EEF0E8;margin:3px;padding:6px 10px">${esc(o)} <a href="#" onclick="salvarOp('${esc(o)}',false);return false" title="desativar">✕</a></span>`).join("")}<div class="muted" style="margin-top:8px">Quem lança pelo celular com um nome novo entra aqui sozinho. Desativar tira da lista do celular.</div></div>`}
+/* ====== ações ====== */
+async function acao(b,ok){try{const j=await api(b);P.msg={t:"ok",x:typeof ok==="function"?ok(j):ok};await carregar()}catch(e){P.msg={t:"er",x:e.message.replace("CONFIRMAR|","")};render()}scrollTo(0,0)}
+function trocaPainel(){const g=id=>document.getElementById(id).value;P.tm={emp:g("tm_emp"),op:g("tm_op"),bot:g("tm_bot"),hor:g("tm_hor"),data:g("tm_data"),cond:g("tm_cond"),obs:g("tm_obs")};
+  const t=Object.assign({id:"P"+Date.now().toString(36)},P.tm);const go=f=>api({a:"gasTrocaPainel",troca:t,forcar:f}).then(()=>{P.msg={t:"ok",x:"Troca lançada."};P.tm={emp:"",op:"",bot:"",hor:"",data:"",cond:"OK",obs:""};return carregar()}).catch(e=>{if(/^CONFIRMAR\|/.test(e.message)&&confirm(e.message.slice(10)+"\n\nLançar assim mesmo?"))return go(true);P.msg={t:"er",x:e.message.replace("CONFIRMAR|","")};render()});go(false)}
+function cancelarTroca(id){const m=prompt("Motivo do cancelamento da troca:");if(!m)return;acao({a:"gasCancelarTroca",id,motivo:m},"Troca cancelada: o botijão anterior voltou a ficar em uso.")}
+function entrada(){const g=id=>document.getElementById(id);const e={qtd:g("en_qtd").value,lista:g("en_lista").value,data:g("en_data").value,nf:g("en_nf").value,forn:g("en_forn").value,cheio:g("en_cheio").value,tara:g("en_tara").value,preco:g("en_preco").value,dev:g("en_dev").checked};P.ent=e;
+  const lista=e.lista.split(/[,;\s]+/).filter(Boolean);if(!lista.length&&!(Number(e.qtd)>0)){P.msg={t:"er",x:"Informe a quantidade ou os números."};return render()}
+  acao({a:"gasEntrada",qtd:e.qtd,lista,data:e.data,nf:e.nf,forn:e.forn,cheio:e.cheio,tara:e.tara,preco:e.preco,devolverVazias:e.dev},j=>{P.ent={qtd:"",lista:"",nf:"",forn:e.forn,cheio:"",tara:"",preco:"",dev:true,data:""};return `Chegada registrada: ${j.botijoes.length} botijão(ões) (${j.botijoes[0]}${j.botijoes.length>1?" a "+j.botijoes[j.botijoes.length-1]:""})${j.devolvidos.length?" · "+j.devolvidos.length+" vazio(s) devolvido(s)":""}.`})}
+function devolverSel(){const L=Object.keys(P.sel).filter(k=>P.sel[k]);const nf_=prompt("Devolver "+L.length+" botijão(ões) ao fornecedor. NF / observação (opcional):","");if(nf_===null)return;P.sel={};acao({a:"gasDevolver",lista:L,nf:nf_},L.length+" botijão(ões) devolvido(s).")}
+function desfazerDev(n){if(confirm("Desfazer a devolução do "+n+"?"))acao({a:"gasDesfazerDev",bot:n},"Devolução desfeita.")}
+function editarBot(n){const b=P.d.bots.map(B).find(x=>x.n===n);const nf_=prompt("NF do "+n+":",b.nf);if(nf_===null)return;const pr=prompt("Preço (R$) do "+n+":",b.preco);if(pr===null)return;const ch=prompt("Peso cheio (kg):",b.cheio);if(ch===null)return;const ta=prompt("Tara (kg):",b.tara);if(ta===null)return;
+  acao({a:"gasBot",bot:n,dados:{nf:nf_,preco:pr,cheio:ch,tara:ta,obs:/celular/i.test(b.obs)?"Conferido pelo PCP":b.obs}},n+" atualizado.")}
+function salvarEmp(i){const g=k=>document.getElementById("e"+i+"_"+k).value.trim();acao({a:"gasEmp",emp:{id:g("id"),nome:g("nome"),modelo:g("modelo"),setor:g("setor"),resp:g("resp"),status:g("status")}},"Empilhadeira salva.")}
+function salvarOp(nome,ativo){if(!String(nome).trim())return;if(!ativo&&!confirm("Tirar "+nome+" da lista do celular?"))return;acao({a:"gasOp",nome,ativo},ativo?"Operador adicionado.":"Operador desativado.")}
+function csvTrocas(){const C=calc();const L=C.TR.filter(t=>t.data>=C.de);const H=["Data","ID_ATIVO","Empilhadeira","Operador","Botijao","Horimetro inicial","Horimetro final","Horas","Kg","Kg/h","Dias","Preco","Condicao","Obs","Origem"];
+  const q=v=>{const s=v==null?"":typeof v==="number"?String(v).replace(".",","):String(v);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const csv="﻿"+[H.join(";")].concat(L.map(t=>[br(t.data),t.emp,t.empN,t.op,t.bot,t.hi,t.hf,t.h,t.kg,t.kgh,t.dias,t.preco,t.cond,t.obs,t.org].map(q).join(";"))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="Trocas_gas_"+hoje()+".csv";a.click()}
+render();if(P.senha)carregar();setInterval(()=>{if(P.d&&document.visibilityState==="visible")carregar()},5*60000);
+</script></body></html>
