@@ -97,7 +97,7 @@ const KEYC="erp-producao-pcp-google";
 function lerCfg(){try{return JSON.parse(localStorage.getItem(KEYC))||{}}catch(e){return {}}}
 function gravarCfg(){try{localStorage.setItem(KEYC,JSON.stringify(P.cfg))}catch(e){}}
 let P={cfg:Object.assign({api:window.ERP_API||"",senha:"",nome:""},lerCfg()),bruta:{},trat:{},hist:[],par:{},ordens:[],planilha:"",carregadoEm:"",carregando:false,erro:""};
-if(!P.cfg.api)P.cfg.api=window.ERP_API||"";
+/* 3.7: o endereço do config.js (GitHub) manda; o digitado só vale se o config.js não tiver */ if(window.ERP_API)P.cfg.api=window.ERP_API;else if(!P.cfg.api)P.cfg.api="";
 function salvar(){gravarCfg()}
 async function api(body,ms=25000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
   try{const r=await fetch(P.cfg.api,{method:"POST",body:JSON.stringify(Object.assign({k:P.cfg.senha},body)),signal:ctl.signal});const j=await r.json();if(!j.ok)throw new Error(j.erro||"Erro");return j}
@@ -179,7 +179,7 @@ function tela(){
     return header()+`<div class="wrap"><div class="box" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px;border-left:5px solid var(--limeD)">
       <div style="flex:1;min-width:220px"><h4 style="margin:0 0 4px">Conferência da produção</h4><span class="muted">Lista do que foi lançado no dia, para checagem manual (padrão: dia anterior).</span></div>
       <div class="f"><span class="lbl">Dia</span><input class="in" type="date" id="confD" value="${UI.confD}"></div>
-      <button class="btn" data-act="confExcel">Baixar planilha (Excel)</button><button class="btn sec" data-act="confResumo">Imprimir em 1 folha</button><button class="btn sec" data-act="confImprimir">Imprimir detalhado (hora a hora)</button></div>
+      <button class="btn" data-act="confExcel">Baixar planilha (Excel)</button><button class="btn sec" data-act="confResumo">Imprimir em 1 folha</button><button class="btn sec" data-act="confImprimir">Imprimir detalhado (hora a hora)</button><button class="btn" data-act="relDiario" title="Folha única do dia para assinatura: substitui as Ordens de Processo em papel">Relatório diário (para assinar)</button></div>
       <div class="filters">
       <div class="f"><span class="lbl">De</span><input class="in" type="date" data-ff="de" value="${f.de}"></div>
       <div class="f"><span class="lbl">Até</span><input class="in" type="date" data-ff="ate" value="${f.ate}"></div>
@@ -403,6 +403,52 @@ const ACT={
           function caber(){const pg=document.getElementById("pg");pg.style.zoom=1;const H=720;const h=pg.getBoundingClientRect().height;const s=Math.min(1,H/h);pg.style.zoom=s}
           addEventListener("beforeprint",caber);setTimeout(()=>{caber();print()},700)<\/script></body></html>`);w.document.close()}
     catch(e){w.close();toast("Erro: "+e.message)}},
+  async relDiario(){const w=window.open("","_blank");if(!w){toast("Libere pop-ups para imprimir.");return}w.document.write("<p style='font-family:Arial'>Carregando…</p>");
+    try{const {d,L,P}=await dadosConf();const tot=L.reduce((s,t)=>s+(Number(t.PesoKg)||0),0);const aT=porAcond(L);const parT=P.reduce((s,x)=>s+(Number(x.DuracaoMin)||0),0);
+      const g={};L.forEach(t=>{const k=t.Maquina+"|"+t.Turno;(g[k]=g[k]||[]).push(t)});
+      const ks=Object.keys(g).sort((a,b)=>a.split("|")[1].localeCompare(b.split("|")[1])||a.split("|")[0].localeCompare(b.split("|")[0]));
+      const ordTu={};L.forEach(t=>ordTu[t.Ordem]=t.Turno);const pk=x=>{let k=x.Maquina+"|"+(ordTu[x.Ordem]||"");if(!g[k])k=ks.find(z=>z.split("|")[0]===x.Maquina)||k;return k};
+      const pm={},pmot={};P.forEach(x=>{const k=pk(x);const m=Number(x.DuracaoMin)||0;pm[k]=(pm[k]||0)+m;const o=pmot[k]||(pmot[k]={});o[x.Motivo]=(o[x.Motivo]||0)+m});
+      const tus=[...new Set(L.map(t=>t.Turno))].sort();const nOrd=new Set(L.map(t=>t.Ordem)).size,nMaq=new Set(L.map(t=>t.Maquina)).size;
+      const dia=new Date(d+"T12:00").toLocaleDateString("pt-BR",{weekday:"long"});const logo=new URL("logo.png",location.href).href;const q=v=>Number(v).toLocaleString("pt-BR");
+      const linhas=ks.map((k,i)=>{const ls=g[k];const [m,tu]=k.split("|");const kg=ls.reduce((s,t)=>s+(Number(t.PesoKg)||0),0);
+        const ini=ls.map(t=>hm(t.HoraInicio)).filter(Boolean).sort()[0]||"",fim=ls.map(t=>hm(t.HoraFim)).filter(Boolean).sort().pop()||"";
+        const ords=[...new Set(ls.map(t=>String(t.Ordem).replace("OPR-","")))].join(", "),ops=[...new Set(ls.map(t=>t.Operador))].join(", "),mats=[...new Set(ls.map(t=>t.Material))].join(" · ");
+        const mot=pmot[k]?Object.entries(pmot[k]).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+" "+b).join(" · "):"";
+        return `<tr${i%2?' class="z"':""}><td><div class="maq">${esc(m)}</div><div class="sub">${esc(mats)}</div></td><td><span class="tu tu${tu==="2º"?2:1}">${esc(tu)}</span></td>
+          <td><div>${esc(ops)}</div><div class="sub">OPR ${esc(ords)}</div></td><td class="n">${ini}–${fim}<div class="sub">${fh(hrs(ls))} h</div></td>
+          <td>${esc(txtAcond(porAcond(ls)))}</td><td class="n kg"><b>${n2(kg)}</b></td><td class="n pp">${pm[k]?`<b>${pm[k]} min</b><div class="sub">${mot}</div>`:"—"}</td><td class="cf"></td><td class="cf"></td></tr>`}).join("");
+      const par=P.length?`<h3>Paradas do dia <span>· ${P.length} ocorrência(s) · ${parT} min</span></h3><table class="pt"><thead><tr><th>Máquina</th><th>Turno</th><th>Motivo</th><th>Tipo</th><th class="n">Início</th><th class="n">Fim</th><th class="n">Min</th><th>Operador</th><th>Observação</th></tr></thead><tbody>${P.slice().sort((a,b)=>String(a.Maquina).localeCompare(String(b.Maquina))||String(a.Inicio).localeCompare(String(b.Inicio))).map((x,i)=>`<tr${i%2?' class="z"':""}><td>${esc(x.Maquina)}</td><td>${esc(ordTu[x.Ordem]||"")}</td><td>${esc(x.Motivo)}</td><td>${esc(x.Tipo||"")}</td><td class="n">${hm(x.Inicio)}</td><td class="n">${hm(x.Fim)}</td><td class="n">${esc(x.DuracaoMin)}</td><td>${esc(x.Operador)}</td><td>${esc(x.Observacao||"")}</td></tr>`).join("")}</tbody></table>`:`<p class="leg">Nenhuma parada registrada no dia.</p>`;
+      const ass=[...tus.map(t=>"Líder "+t+" turno"),"Encarregado","PCP (conferido no app)"];
+      w.document.open();w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Relatório diário de produção ${br(d)}</title><style>
+        @page{size:A4 landscape;margin:7mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        body{font-family:Arial,Helvetica,sans-serif;color:#1c1e1a;margin:0;font-size:11px;background:#fff}#pg{width:1060px;margin:0 auto}
+        .hd{display:flex;align-items:center;gap:16px;background:#cdff00;padding:9px 16px;border-radius:8px}.hd img{height:24px;filter:invert(1)}.hd .t{flex:1}.hd h1{margin:0;font-size:19px}
+        .hd .s{font-size:10.5px;color:#33362f;margin-top:2px}.hd .dia{text-align:right}.hd .dia b{display:block;font-size:22px;line-height:1}.hd .dia span{font-size:11.5px;text-transform:capitalize;font-weight:700}
+        .doc{display:flex;justify-content:space-between;font-size:10px;color:#4a4e44;margin:4px 2px 8px}
+        .kpis{display:flex;gap:8px;margin-bottom:9px}.k{flex:1;border:1px solid #c9ccc2;border-radius:8px;padding:6px 10px}.k .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:#6b6f63;font-weight:700}
+        .k .v{font-size:19px;font-weight:800;white-space:nowrap}.k .v small{font-size:11px;color:#6b6f63}.k .x{font-size:10px;color:#4a4e44}.k.main{background:#1c1e1a;color:#fff;border-color:#1c1e1a;flex:1.4}.k.main .l{color:#cdff00}.k.main .x{color:#cfd3c6}
+        table{width:100%;border-collapse:collapse}th{background:#1c1e1a;color:#fff;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;padding:5px 6px;text-align:left}th.cfh{background:#5f7a00}
+        td{padding:5px 6px;border:1px solid #d9dbd3;vertical-align:middle}tr.z td{background:#f6f7f2}.n{text-align:right;white-space:nowrap}.sub{font-size:9.5px;color:#6b6f63;margin-top:1px}.maq{font-weight:800;font-size:12px}
+        .tu{display:inline-block;border-radius:10px;padding:1px 8px;font-weight:700;font-size:10px}.tu1{background:#e8f5b8;color:#3d4f00}.tu2{background:#dbe8fb;color:#1b4f9c}.kg b{font-size:13px}
+        .cf{background:#fbfff0!important}table.rt{table-layout:fixed}.pp{white-space:normal}tfoot td{background:#eef0e8!important;font-weight:800;border-top:2px solid #1c1e1a}
+        h3{font-size:12.5px;margin:12px 0 4px}h3 span{font-weight:400;color:#4a4e44}.pt td,.pt th{padding:3px 6px;font-size:10px}
+        .obs{border:1px solid #c9ccc2;border-radius:8px;height:44px;margin-top:10px;padding:4px 8px;font-size:10px;color:#6b6f63}
+        .ass{display:flex;gap:22px;margin-top:30px}.ass div{flex:1;border-top:1.5px solid #1c1e1a;padding-top:4px;font-size:10.5px}.ass div span{display:block;color:#6b6f63;font-size:9.5px}
+        .leg{font-size:9.5px;color:#6b6f63;margin-top:6px}.np{margin:8px 0}@media print{.np{display:none}}tr{page-break-inside:avoid}</style></head><body><div id="pg">
+        <div class="np"><button onclick="print()" style="font-size:14px;padding:7px 16px;border-radius:8px;border:0;background:#cdff00;font-weight:700;cursor:pointer">Imprimir</button></div>
+        <div class="hd"><img src="${logo}" onerror="this.remove()"><div class="t"><h1>Relatório diário de produção</h1><div class="s">Substitui as Ordens de Processo do dia (FOR_MAN_PCP_03 · rev. 01) · dados lançados no app, já com as correções do PCP</div></div><div class="dia"><b>${br(d)}</b><span>${esc(dia)}</span></div></div>
+        <div class="doc"><span>Documento Nº RDP-${d.replace(/-/g,"")}</span><span>Gerado em ${br(nowIso().slice(0,16))} por ${esc(P_nome())}</span></div>
+        <div class="kpis"><div class="k main"><div class="l">Total produzido</div><div class="v">${n2(tot)} <small style="color:#cfd3c6">kg</small></div><div class="x">${fh(hrs(L))} h · ${nMaq} máquina(s) · ${nOrd} ordem(ns) · ${L.length} lançamento(s)</div></div>
+          <div class="k"><div class="l">Volumes</div><div class="v" style="font-size:13px;white-space:normal;padding-top:3px">${esc(txtAcond(aT))||"—"}</div></div>
+          <div class="k"><div class="l">Paradas</div><div class="v">${parT} <small>min</small></div><div class="x">${P.length} ocorrência(s)</div></div></div>
+        ${L.length?`<table class="rt"><colgroup><col style="width:14%"><col style="width:5%"><col style="width:13%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:18%"><col style="width:15%"><col style="width:11%"></colgroup><thead><tr><th>Máquina / material</th><th>Turno</th><th>Operador / ordens</th><th class="n">Horário</th><th>Volumes</th><th class="n">Peso (kg)</th><th class="n">Paradas</th><th class="cfh">Equipe</th><th class="cfh">Visto do líder</th></tr></thead><tbody>${linhas}</tbody>
+          <tfoot><tr><td colspan="3">TOTAL DO DIA</td><td class="n">${fh(hrs(L))} h</td><td>${esc(txtAcond(aT))}</td><td class="n">${n2(tot)}</td><td class="n">${parT?parT+" min":"—"}</td><td class="cf"></td><td class="cf"></td></tr></tfoot></table>`:`<p style="font-size:14px;padding:20px;border:1px dashed #999;border-radius:8px">Nenhum lançamento neste dia.</p>`}
+        ${par}<div class="obs">Observações</div>
+        <div class="ass">${ass.map(a=>`<div>${esc(a)}<span>nome e assinatura</span></div>`).join("")}</div>
+        <div class="leg">Detalhe hora a hora: Central PCP › Conferência › Imprimir detalhado, ou pelo nº da ordem (OPR). Pesos reais registrados no app, com histórico de correções.</div></div>
+        <script>function caber(){const pg=document.getElementById("pg");pg.style.zoom=1;const h=pg.getBoundingClientRect().height;pg.style.zoom=Math.max(.72,Math.min(1,720/h))}addEventListener("beforeprint",caber);setTimeout(()=>{caber();print()},700)<\/script></body></html>`);w.document.close()}
+    catch(e){w.document.body.innerHTML="<p style='font-family:Arial;color:#c62828'>Erro: "+esc(e.message)+"</p>"}},
   async confImprimir(){const w=window.open("","_blank");if(!w){toast("Libere pop-ups para imprimir.");return}w.document.write("<p style='font-family:Arial'>Carregando…</p>");
     try{const {d,L,P}=await dadosConf();const g={};L.forEach(t=>(g[t.Maquina]=g[t.Maquina]||[]).push(t));const tot=L.reduce((s,t)=>s+(Number(t.PesoKg)||0),0);
       const logo=new URL("logo.png",location.href).href;
